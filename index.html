@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏡 家庭相簿</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf6f0;--panel:#fff;--line:#ece2d6;--txt:#4a3f36;--sub:#9a8a7a;
+  --accent:#e8845c;--accent2:#f0a878;--warm:#fff3e9;--green:#6bbf8a;--red:#e07a6a;
+}
+body{font-family:"Microsoft JhengHei","Segoe UI",sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+.header{background:linear-gradient(120deg,#ffe8d6,#ffd9c0);padding:26px 20px;text-align:center;border-bottom:1px solid var(--line)}
+.header h1{font-size:1.7rem;color:#c65f3a;margin-bottom:4px}
+.header p{color:#a5745c;font-size:.9rem}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.btn{border:none;border-radius:12px;padding:11px 20px;font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,box-shadow .12s}
+.btn.up{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(232,132,92,.3)}
+.btn.up:hover{transform:translateY(-2px)}
+.btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--txt)}
+.spacer{flex:1}
+.count-info{color:var(--sub);font-size:.85rem}
+
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.cat{padding:8px 15px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--sub);cursor:pointer;font-size:.85rem;display:flex;align-items:center;gap:6px;transition:all .15s}
+.cat:hover{border-color:var(--accent2)}
+.cat.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;font-weight:700}
+.cat .n{opacity:.7;font-size:.78rem}
+.cat .del{opacity:.5;font-size:.75rem;margin-left:2px}
+.cat .del:hover{opacity:1;color:var(--red)}
+.cat.add{border-style:dashed;color:var(--accent)}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.photo{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;
+  box-shadow:0 3px 12px rgba(180,150,120,.12);transition:transform .16s,box-shadow .16s}
+.photo:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(180,150,120,.22)}
+.photo .img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f0e8de}
+.photo .meta{padding:11px 13px}
+.photo .cat-tag{display:inline-block;font-size:.7rem;background:var(--warm);color:var(--accent);padding:2px 9px;border-radius:99px;margin-bottom:6px}
+.photo .note{font-size:.82rem;color:var(--txt);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.2em}
+.photo .note.empty{color:#c4b6a6;font-style:italic}
+
+.empty-state{text-align:center;padding:70px 20px;color:var(--sub)}
+.empty-state .em{font-size:3.5rem;margin-bottom:14px}
+
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(50,38,30,.82);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.lb.open{display:flex}
+.lb-box{background:var(--panel);border-radius:18px;max-width:900px;width:100%;max-height:92vh;overflow:hidden;display:flex;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+@media(max-width:760px){.lb-box{flex-direction:column;max-height:94vh;overflow-y:auto}}
+.lb-img{flex:1.4;background:#2a201a;display:flex;align-items:center;justify-content:center;min-height:280px}
+.lb-img img{max-width:100%;max-height:88vh;object-fit:contain;display:block}
+@media(max-width:760px){.lb-img img{max-height:44vh}}
+.lb-side{flex:1;padding:24px;display:flex;flex-direction:column;min-width:280px}
+.lb-side h3{font-size:1.1rem;color:#c65f3a;margin-bottom:4px}
+.lb-side .date{font-size:.78rem;color:var(--sub);margin-bottom:18px}
+.lb-label{font-size:.8rem;color:var(--sub);font-weight:700;margin-bottom:7px}
+.lb-side select,.lb-side textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:.92rem;color:var(--txt);background:#fdfbf8;outline:none}
+.lb-side select:focus,.lb-side textarea:focus{border-color:var(--accent)}
+.lb-side textarea{min-height:120px;resize:vertical;margin-bottom:16px;line-height:1.6}
+.lb-side select{margin-bottom:18px}
+.lb-actions{margin-top:auto;display:flex;gap:10px}
+.lb-actions .btn{flex:1;padding:11px}
+.btn.save{background:var(--green);color:#fff}
+.btn.del{background:#fbeae6;color:var(--red);border:1px solid #f0c4bc}
+.lb-close{position:absolute;top:16px;right:18px;background:rgba(0,0,0,.4);color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer;z-index:2}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;padding:11px 22px;border-radius:11px;font-size:.88rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:2000}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🏡 家庭相簿</h1>
+  <p>珍藏每個美好時刻 · 可分類、可加備註 · 資料只存在你的裝置</p>
+</div>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button class="btn up" onclick="document.getElementById('fileInput').click()">📷 上傳照片</button>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <div class="spacer"></div>
+    <span class="count-info" id="countInfo"></span>
+  </div>
+
+  <div class="cats" id="cats"></div>
+
+  <div class="gallery" id="gallery"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <div class="em">🖼️</div>
+    <div>還沒有照片，點右上角「📷 上傳照片」開始建立你的家庭相簿吧！</div>
+  </div>
+</div>
+
+<!-- lightbox -->
+<div class="lb" id="lb" onclick="if(event.target===this)closeLb()">
+  <div class="lb-box" style="position:relative">
+    <button class="lb-close" onclick="closeLb()">✕</button>
+    <div class="lb-img"><img id="lbImg" src="" alt=""></div>
+    <div class="lb-side">
+      <h3 id="lbName">照片</h3>
+      <div class="date" id="lbDate"></div>
+      <div class="lb-label">📁 分類</div>
+      <select id="lbCat"></select>
+      <div class="lb-label">📝 備註</div>
+      <textarea id="lbNote" placeholder="幫這張照片寫點什麼吧～ 例如：2024 過年全家福 🧧"></textarea>
+      <div class="lb-actions">
+        <button class="btn save" onclick="saveCurrent()">💾 儲存</button>
+        <button class="btn del" onclick="deleteCurrent()">🗑️ 刪除</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- IndexedDB ----------
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open("familyAlbum",1);
+    r.onupgradeneeded=e=>{ const d=e.target.result; if(!d.objectStoreNames.contains("photos")) d.createObjectStore("photos",{keyPath:"id"}); };
+    r.onsuccess=e=>{db=e.target.result;res()};
+    r.onerror=e=>rej(e);
+  });
+}
+function tx(mode){ return db.transaction("photos",mode).objectStore("photos"); }
+function dbAll(){ return new Promise(res=>{ const out=[]; tx("readonly").openCursor().onsuccess=e=>{const c=e.target.result; if(c){out.push(c.value);c.continue()} else res(out)} }); }
+function dbPut(o){ return new Promise(res=>{ tx("readwrite").put(o).onsuccess=()=>res(); }); }
+function dbDel(id){ return new Promise(res=>{ tx("readwrite").delete(id).onsuccess=()=>res(); }); }
+
+// ---------- state ----------
+let photos=[];               // {id, src, note, category, date, name}
+let categories=JSON.parse(localStorage.getItem("album_cats")||'["家庭聚會","旅遊","孩子成長","節日","美食"]');
+let activeCat="全部";
+let current=null;
+function saveCats(){ localStorage.setItem("album_cats",JSON.stringify(categories)); }
+
+// ---------- upload (含縮圖壓縮) ----------
+document.getElementById("fileInput").addEventListener("change", async e=>{
+  const files=[...e.target.files]; if(!files.length) return;
+  toast(`處理 ${files.length} 張照片中...`);
+  for(const f of files){
+    try{
+      const src=await resizeImage(f, 1600, .85);
+      const photo={ id:"p_"+Date.now()+"_"+Math.round(performance.now()*1000%100000),
+        src, note:"", category:(activeCat!=="全部"?activeCat:"未分類"), date:new Date().toLocaleDateString("zh-TW"), name:f.name };
+      await dbPut(photo); photos.unshift(photo);
+    }catch(err){ console.error(err); }
+  }
+  e.target.value="";
+  render(); toast(`已加入 ${files.length} 張照片 ✅`);
+});
+function resizeImage(file, maxDim, quality){
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{
+      let {width:w,height:h}=img;
+      if(Math.max(w,h)>maxDim){ const r=maxDim/Math.max(w,h); w=Math.round(w*r); h=Math.round(h*r); }
+      const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL("image/jpeg",quality));
+    };
+    img.onerror=rej; img.src=url;
+  });
+}
+
+// ---------- render ----------
+function renderCats(){
+  const counts={}; photos.forEach(p=>counts[p.category]=(counts[p.category]||0)+1);
+  const list=["全部",...categories,"未分類"];
+  const seen=new Set();
+  let html="";
+  list.forEach(c=>{
+    if(seen.has(c)) return; seen.add(c);
+    const cnt = c==="全部"? photos.length : (counts[c]||0);
+    if(c==="未分類" && cnt===0) return;
+    const isCustom = categories.includes(c);
+    html+=`<div class="cat ${c===activeCat?'on':''}" onclick="setCat('${esc(c)}')">${c} <span class="n">${cnt}</span>${isCustom?`<span class="del" onclick="event.stopPropagation();delCat('${esc(c)}')">✕</span>`:''}</div>`;
+  });
+  html+=`<div class="cat add" onclick="addCat()">＋ 新增分類</div>`;
+  document.getElementById("cats").innerHTML=html;
+}
+function render(){
+  renderCats();
+  const list = activeCat==="全部"? photos : photos.filter(p=>p.category===activeCat);
+  document.getElementById("countInfo").textContent = `共 ${photos.length} 張照片 · ${categories.length} 個分類`;
+  const g=document.getElementById("gallery"), es=document.getElementById("emptyState");
+  if(photos.length===0){ g.innerHTML=""; es.style.display="block"; return; }
+  es.style.display="none";
+  g.innerHTML = list.map(p=>`
+    <div class="photo" onclick="openLb('${p.id}')">
+      <img class="img" src="${p.src}" loading="lazy" alt="">
+      <div class="meta">
+        <span class="cat-tag">${p.category}</span>
+        <div class="note ${p.note?'':'empty'}">${p.note? esc(p.note) : '（尚無備註，點我加）'}</div>
+      </div>
+    </div>`).join("");
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"\\'").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function setCat(c){ activeCat=c; render(); }
+function addCat(){
+  const name=prompt("新增分類名稱："); if(!name) return;
+  const n=name.trim(); if(!n||categories.includes(n)) return;
+  categories.push(n); saveCats(); activeCat=n; render();
+}
+function delCat(c){
+  if(!confirm(`刪除分類「${c}」？\n(該分類的照片會移到「未分類」，照片不會被刪)`)) return;
+  categories=categories.filter(x=>x!==c);
+  photos.forEach(async p=>{ if(p.category===c){ p.category="未分類"; await dbPut(p); } });
+  saveCats(); if(activeCat===c) activeCat="全部"; render();
+}
+
+// ---------- lightbox ----------
+function openLb(id){
+  current=photos.find(p=>p.id===id); if(!current) return;
+  document.getElementById("lbImg").src=current.src;
+  document.getElementById("lbName").textContent=current.name||"照片";
+  document.getElementById("lbDate").textContent="加入於 "+current.date;
+  const sel=document.getElementById("lbCat");
+  const opts=[...categories,"未分類"];
+  sel.innerHTML=opts.map(c=>`<option ${c===current.category?'selected':''}>${c}</option>`).join("");
+  document.getElementById("lbNote").value=current.note||"";
+  document.getElementById("lb").classList.add("open");
+}
+function closeLb(){ document.getElementById("lb").classList.remove("open"); current=null; }
+async function saveCurrent(){
+  if(!current) return;
+  current.note=document.getElementById("lbNote").value;
+  current.category=document.getElementById("lbCat").value;
+  await dbPut(current); render(); toast("已儲存 ✅"); closeLb();
+}
+async function deleteCurrent(){
+  if(!current) return;
+  if(!confirm("確定刪除這張照片？無法復原")) return;
+  await dbDel(current.id); photos=photos.filter(p=>p.id!==current.id);
+  render(); toast("已刪除"); closeLb();
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeLb(); });
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1800); }
+
+// ---------- init ----------
+(async()=>{
+  await openDB();
+  photos=(await dbAll()).sort((a,b)=>b.id.localeCompare(a.id));
+  render();
+})();
+</script>
+</body>
+</html>
